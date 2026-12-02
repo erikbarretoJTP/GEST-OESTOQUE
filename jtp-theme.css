@@ -312,7 +312,17 @@ dialog#dialog .dep-group .dep-head{grid-column:1/-1;color:var(--navy);font-size:
 .lastmove-old small{color:#B91C1C}
 #inflow-panel{margin-top:1rem}
 .inflow-page main > .demo{display:none}
-/* Dashboard: 7º card (Entradas sem saída) */
-@media(min-width:1501px){.cards.dashboard-with-exits.has-inflow{grid-template-columns:repeat(7,minmax(0,1fr))}}
-@media(min-width:1101px) and (max-width:1500px){.cards.dashboard-with-exits.has-inflow{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(min-width:1501px){.cards.dashboard-with-exits.has-inflow>*{padding-left:14px;padding-right:14px}.cards.dashboard-with-exits.has-inflow .value{font-size:clamp(20px,1.45vw,30px);white-space:nowrap}}
+/* Dashboard executivo: cards de indicador (estoque-extras.js: --kpi-n = cards visíveis, números do mesmo tamanho) */
+.cards.has-inflow{--kpi-n:6}
+@media(min-width:1281px){.cards.dashboard-with-exits.has-inflow{grid-template-columns:repeat(var(--kpi-n),minmax(0,1fr))}}
+@media(min-width:801px) and (max-width:1280px){.cards.dashboard-with-exits.has-inflow{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.cards.has-inflow>.card{display:flex;flex-direction:column;padding:16px 16px 14px;min-height:176px;border-top:3px solid #040443}
+.cards.has-inflow>.kpi-hidden{display:none}
+.cards.has-inflow .card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;min-height:32px;margin-bottom:6px}
+.cards.has-inflow .card-top .label{flex:1 1 auto;min-width:0;line-height:1.35;letter-spacing:.03em}
+.cards.has-inflow .card-top .card-icon{flex:0 0 auto;opacity:.45}
+.cards.has-inflow .entry-month{flex:0 0 auto;width:auto;max-width:96px;height:26px;padding:0 4px;font-size:12px}
+.cards.has-inflow .value{white-space:nowrap;line-height:1.1;margin:2px 0 10px;letter-spacing:-.01em}
+.cards.has-inflow small,.cards.has-inflow .material-exit-counts{display:block;line-height:1.45;font-size:12px}
+.cards.has-inflow .dashboard-card-link{margin-top:auto;width:100%;justify-content:center;text-align:center}
+.cards.has-inflow>.card>small:last-child{margin-top:auto}

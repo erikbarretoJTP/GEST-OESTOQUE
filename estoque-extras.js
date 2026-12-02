@@ -101,6 +101,22 @@ function dashCard(){
   el.innerHTML=`<div class="card-top"><span class="label">ENTRADAS SEM SAÍDA</span></div><div class="value" style="color:${total?'#B91C1C':'#166534'}">${brl(total).replace(/,\d{2}$/,'')}</div><div class="material-exit-counts"><b>${n0(rows.length)}</b> ${rows.length===1?'entrada':'entradas'} · <b>${n0(itens)}</b> ${itens===1?'item':'itens'} · 90 dias</div>${canSee()&&rows.length?'<button type="button" class="secondary dashboard-card-link" id="inflow-open">Ver entradas →</button>':'<small>Acima de R$ 1.000 e parado há 15 dias ou mais</small>'}`;
   const b=el.querySelector('#inflow-open');if(b)b.onclick=()=>{page=PAGE;inflowPage=1;render();window.scrollTo(0,0);};
 }
+// visual dos cards do dashboard: some o card "Saídas de material" enquanto for só aviso, colunas = cards visíveis,
+// e todos os números com o mesmo tamanho (o maior que cabe no card mais apertado)
+function polishCards(){
+  const cards=$('content').querySelector('.cards.has-inflow');if(!cards)return;
+  const ex=cards.querySelector('.material-exit-kpi');
+  if(ex)ex.classList.toggle('kpi-hidden',/será entregue/i.test(ex.textContent)&&ex.querySelector('.value')?.textContent.trim()==='—');
+  const vis=[...cards.children].filter(c=>!c.classList.contains('kpi-hidden'));
+  cards.style.setProperty('--kpi-n',vis.length);
+  const vals=vis.map(c=>c.querySelector('.value')).filter(Boolean);
+  vals.forEach(v=>v.style.fontSize='');
+  let fs=Math.min(...vals.map(v=>parseFloat(getComputedStyle(v).fontSize)||28));
+  const fits=()=>vals.every(v=>v.scrollWidth<=v.clientWidth+1);
+  vals.forEach(v=>v.style.fontSize=fs+'px');
+  while(!fits()&&fs>16){fs--;vals.forEach(v=>v.style.fontSize=fs+'px');}
+}
+let polishT=null;window.addEventListener('resize',()=>{clearTimeout(polishT);polishT=setTimeout(()=>{try{if(page===0)polishCards();}catch(e){}},120);});
 const prev=render;
 render=function(){
   navBtn();
@@ -114,7 +130,7 @@ render=function(){
   }
   prev.apply(this,arguments);
   navBtn();
-  try{if(page===0)dashCard();}catch(e){console.warn('card entradas sem saída',e);}
+  try{if(page===0){dashCard();polishCards();}}catch(e){console.warn('card entradas sem saída',e);}
   try{
     if(page===5&&window.JTP_EXTRA&&Object.keys(window.JTP_EXTRA.lastmove||{}).length){
       const t=$('content').querySelector('.table-panel table');if(!t)return;
