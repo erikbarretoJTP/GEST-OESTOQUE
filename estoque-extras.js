@@ -86,6 +86,21 @@ function paintTab(){
   $('inflow-sort').onchange=e=>{inflowSort=e.target.value;inflowPage=1;render();};
   $('inflow-query').oninput=e=>{const v=e.target.value,pos=e.target.selectionStart;inflowQuery=v;inflowPage=1;render();const i=$('inflow-query');if(i){i.focus();i.setSelectionRange(pos,pos);}};
 }
+// card no Dashboard executivo (tela 0), depois de "Entradas de notas"; respeita estoque e grupo escolhidos
+function dashCard(){
+  const cards=$('content').querySelector('.cards');if(!cards)return;
+  const ex=window.JTP_EXTRA&&window.JTP_EXTRA.inflow||{};
+  let el=cards.querySelector('.inflow-kpi');
+  if(!el){el=document.createElement('div');el.className='card inflow-kpi';const after=cards.querySelector('.pending-entry-kpi');if(after)after.after(el);else cards.append(el);}
+  cards.classList.add('has-inflow');
+  el.title='Recebimentos acima de R$ 1.000 (últimos 90 dias, com 15 dias ou mais) de itens que ainda têm saldo e não tiveram saída (SO, ajuste negativo ou transferência) depois da entrada.';
+  if(!Object.keys(ex).length){el.innerHTML='<div class="card-top"><span class="label">ENTRADAS SEM SAÍDA</span></div><div class="value">—</div><small>A lista chega pelo robô do Azure (7h05 e 12h05).</small>';return;}
+  const u=$('unit')&&$('unit').value;
+  if(u==='2002'){el.innerHTML='<div class="card-top"><span class="label">ENTRADAS SEM SAÍDA</span></div><div class="value">—</div><small>Não se aplica ao CD: a saída para as garagens não aparece como SO/TF.</small>';return;}
+  const rows=inflowRows(),total=rows.reduce((s,r)=>s+r.value,0),itens=new Set(rows.map(r=>r.u+'|'+r.sku)).size;
+  el.innerHTML=`<div class="card-top"><span class="label">ENTRADAS SEM SAÍDA</span></div><div class="value" style="color:${total?'#B91C1C':'#166534'}">${brl(total).replace(/,\d{2}$/,'')}</div><div class="material-exit-counts"><b>${n0(rows.length)}</b> ${rows.length===1?'entrada':'entradas'} · <b>${n0(itens)}</b> ${itens===1?'item':'itens'} · 90 dias</div>${canSee()&&rows.length?'<button type="button" class="secondary dashboard-card-link" id="inflow-open">Ver entradas →</button>':'<small>Acima de R$ 1.000 e parado há 15 dias ou mais</small>'}`;
+  const b=el.querySelector('#inflow-open');if(b)b.onclick=()=>{page=PAGE;inflowPage=1;render();window.scrollTo(0,0);};
+}
 const prev=render;
 render=function(){
   navBtn();
@@ -99,6 +114,7 @@ render=function(){
   }
   prev.apply(this,arguments);
   navBtn();
+  try{if(page===0)dashCard();}catch(e){console.warn('card entradas sem saída',e);}
   try{
     if(page===5&&window.JTP_EXTRA&&Object.keys(window.JTP_EXTRA.lastmove||{}).length){
       const t=$('content').querySelector('.table-panel table');if(!t)return;

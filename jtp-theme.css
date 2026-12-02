@@ -312,3 +312,7 @@ dialog#dialog .dep-group .dep-head{grid-column:1/-1;color:var(--navy);font-size:
 .lastmove-old small{color:#B91C1C}
 #inflow-panel{margin-top:1rem}
 .inflow-page main > .demo{display:none}
+/* Dashboard: 7º card (Entradas sem saída) */
+@media(min-width:1501px){.cards.dashboard-with-exits.has-inflow{grid-template-columns:repeat(7,minmax(0,1fr))}}
+@media(min-width:1101px) and (max-width:1500px){.cards.dashboard-with-exits.has-inflow{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:1501px){.cards.dashboard-with-exits.has-inflow>*{padding-left:14px;padding-right:14px}.cards.dashboard-with-exits.has-inflow .value{font-size:clamp(20px,1.45vw,30px);white-space:nowrap}}
