@@ -258,24 +258,28 @@ function logTable(){const l=window.JTP_DATA?.status?.log||[];if(!l.length)return
 function html(){
   const w=WMS_CFG[st.wmsUnit]||{};
   return panel('Dados em uso','O que o site está usando agora, por garagem',statusTable())
-  +panel('1 · Saldo em estoque (SAP)','Relatório "Saldo JTP" em Excel · atualiza todas as garagens do arquivo',
+  +panel('Atualização automática','Saldo, WMS e movimento chegam sozinhos; não precisa importar',`<table class="imp-auto"><tbody><tr><td><b>Saldo em estoque (SAP)</b></td><td>Azure (foto do SAP das 19h) · todo dia às 19h45 e 7h</td></tr><tr><td><b>Mapa WMS</b></td><td>Planilhas oficiais do SharePoint (WMS - Estoques Oficial) · de hora em hora, das 7h às 20h, quando a planilha muda</td></tr><tr><td><b>Entradas e saídas</b></td><td>Azure (recebimento, SO, AS, EM e TF do SAP) · todo dia às 7h e 12h</td></tr></tbody></table><p class="source-note">Quem enviou cada carga aparece no Histórico de importações (robô Azure / robô WMS).</p>`)
+  +'<details class="imp-manual"'+(st.manualOpen?' open':'')+'><summary>Importação manual de saldo e WMS (só se o robô falhar)</summary>'
+  +panel('Saldo em estoque (SAP)','Relatório "Saldo JTP" em Excel · atualiza todas as garagens do arquivo',
     `<input type="file" id="imp-saldo-file" accept=".xlsx,.xlsm" multiple><p class="source-note">Pode escolher vários dias de uma vez: o mais recente vira o saldo atual e os outros entram no histórico de valor.</p>${msg('saldo')}<div id="imp-saldo-prev">${saldoPreview()}</div>`)
-  +panel('2 · Mapa WMS','Planilha padronizada do WMS · pode escolher as 5 garagens de uma vez (a garagem é reconhecida pelo arquivo)',
+  +panel('Mapa WMS','Planilha padronizada do WMS · pode escolher as 5 garagens de uma vez (a garagem é reconhecida pelo arquivo)',
     `<div class="imp-row"><label>GARAGEM<select id="imp-wms-unit">${UNITS.map(u=>`<option value="${u}" ${u===st.wmsUnit?'selected':''}>${u} · ${esc(NAMES[u])}</option>`).join('')}</select></label><label>ARQUIVO(S)<input type="file" id="imp-wms-file" accept=".xlsx,.xlsm" multiple></label></div>
      <details class="imp-adv"><summary>Ajustes do layout (só se a planilha mudou)</summary><div class="imp-row"><label>ABA<input id="imp-sheet" value="${esc(w.sheet||'')}"></label><label>LINHA INICIAL<input id="imp-start" type="number" min="1" value="${w.start||2}"></label><label>COLUNA DO ENDEREÇO<input id="imp-addr" maxlength="2" value="${esc(w.addr||'G')}"></label><label>COLUNA DO CÓDIGO<input id="imp-sku" maxlength="2" value="${esc(w.sku||'H')}"></label><label>COLUNA DO ESTOQUE (opcional)<input id="imp-area" maxlength="2" placeholder="ex.: H" value="${esc(w.area||'')}"></label></div></details>
      ${msg('wms')}<div id="imp-wms-prev">${wmsPreview()}</div>`)
-  +panel('3 · Lista de itens (descrições)','Relatório com "Nº do item" e "Descrição do item" · só entram itens novos ou alterados',
+  +'</details>'
+  +panel('1 · Lista de itens (descrições)','Relatório com "Nº do item" e "Descrição do item" · só entram itens novos ou alterados',
     `<input type="file" id="imp-cat-file" accept=".xlsx,.xlsm">${msg('cat')}<div id="imp-cat-prev">${catPreview()}</div>`)
-  +panel('4 · Ajuste do inventário (SAP)','Planilha de lançamento do ajuste · calcula a acuracidade do inventário oficial',
+  +panel('2 · Ajuste do inventário (SAP)','Planilha de lançamento do ajuste · calcula a acuracidade do inventário oficial',
     `<div class="imp-row"><label>GARAGEM<select id="imp-adj-unit">${UNITS.map(u=>`<option value="${u}" ${u===st.adjUnit?'selected':''}>${u} · ${esc(NAMES[u])}</option>`).join('')}</select></label><label>DATA DO INVENTÁRIO<input type="date" id="imp-adj-day"></label><label>NOME DO EVENTO<input id="imp-adj-event" value="Inventário oficial"></label><label>ITENS SEM WMS (R$, opcional)<input id="imp-adj-nowms" inputmode="decimal" placeholder="só informativo"></label></div>
      <input type="file" id="imp-adj-file" accept=".xlsx,.xlsm">${msg('adj')}<div id="imp-adj-prev">${adjPreview()}</div><h3 class="imp-h3">Ajustes publicados</h3>${adjList()}`)
-  +panel('5 · Entradas (DF-e)','Relatório DF-e de uma garagem · notas emitidas x notas com entrada (indicador do dashboard)',
+  +panel('3 · Entradas (DF-e)','Relatório DF-e de uma garagem · notas emitidas x notas com entrada (indicador do dashboard)',
     `<div class="imp-row"><label>GARAGEM<select id="imp-dfe-unit">${UNITS.map(u=>`<option value="${u}" ${u===st.dfeUnit?'selected':''}>${u} · ${esc(NAMES[u])}</option>`).join('')}</select></label><label>ARQUIVO<input type="file" id="imp-dfe-file" accept=".xls,.xlsx"></label></div>
      <p class="source-note">A garagem é reconhecida pela coluna "Empresa". Canceladas não contam; "Documento Encontrado na Sefaz" e "Operação não Realizada" ficam como pendentes. Mês pela data de criação.</p>${msg('dfe')}<div id="imp-dfe-prev">${dfePreview()}</div>`)
   +panel('Histórico de importações','Últimas 25',logTable());
 }
 function wmsOpts(){const g=id=>$(id)?.value;return{sheet:g('imp-sheet'),start:Number(g('imp-start'))||1,addr:g('imp-addr'),sku:g('imp-sku'),area:g('imp-area')||''};}
 function bind(){
+  const man=document.querySelector('details.imp-manual');if(man)man.ontoggle=()=>{st.manualOpen=man.open;};
   const run=async(key,fn,okText)=>{if(st.busy)return;st.busy=true;st.msg[key]={t:'Processando…',err:false};paint();try{await fn();if(!st.msg[key]||st.msg[key].t==='Processando…')st.msg[key]={t:okText||'Pronto.',err:false};}catch(e){st.msg[key]={t:e.message||'Falha.',err:true};}finally{st.busy=false;paint();}};
   $('imp-saldo-file').onchange=e=>{const fl=[...e.target.files];if(!fl.length)return;st.saldo=null;run('saldo',async()=>{st.saldo=await parseSaldos(fl);},'Arquivo(s) lido(s). Confira o resumo e publique.');};
   $('imp-wms-unit').onchange=e=>{st.wmsUnit=e.target.value;st.wms=null;st.wmsFile=null;st.skipRestore=true;paint();st.skipRestore=false;};
