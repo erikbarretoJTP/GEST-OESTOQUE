@@ -305,3 +305,9 @@ dialog#dialog .dep-group .dep-head{grid-column:1/-1;color:var(--navy);font-size:
 /* Importação: fontes automáticas e importação manual recolhida */
 .imp-auto{width:100%;border-collapse:collapse}.imp-auto td{padding:8px 10px;border-bottom:1px solid #edf0f5;font-size:12px;vertical-align:top}.imp-auto td:first-child{width:34%;white-space:nowrap}
 .imp-manual{margin:0 0 20px;border:1px dashed #c9d3e0;border-radius:6px;padding:10px 14px;background:#fafbfd}.imp-manual>summary{cursor:pointer;font-size:12px;font-weight:600;color:#53627E}.imp-manual[open]>summary{margin-bottom:12px}
+
+/* Itens sem WMS: última movimentação (estoque-extras.js) */
+.lastmove small{display:block;color:#53627E}
+.lastmove-old{color:#B91C1C}
+.lastmove-old small{color:#B91C1C}
+#inflow-panel{margin-top:1rem}

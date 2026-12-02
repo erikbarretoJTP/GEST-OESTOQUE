@@ -31,6 +31,8 @@ function recompute(unit){
 function apply(data){
   const sets=data.sets||[];
   applyCatalog(sets);
+  // listas do robô do Azure (SQL 21): entradas > R$ 1.000 sem saída e última movimentação por item
+  const ex={inflow:{},lastmove:{}};sets.forEach(x=>{if(ex[x.kind]&&x.payload)ex[x.kind][x.branch]=Object.assign({},x.payload,{at:x.at});});window.JTP_EXTRA=ex;
   const touched=new Set();let latest='';
   // 1) saldo
   for(const s of sets.filter(x=>x.kind==='stock')){
