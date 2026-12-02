@@ -1,6 +1,6 @@
 // Quem não é Admin enxerga somente "Inventário oficial", "Inventário rotativo" e "Inventário de pneus" (tela 9; o tire-inventory.js esconde para quem não tem o perfil).
 (function(){
-const ALLOWED=[4,3,9],HOME=4;
+const ALLOWED=[4,3,9,10],HOME=4; // 10 = Entradas sem saída (estoque-extras.js esconde de quem não é Gerente/Líder)
 const restricted=()=>{try{return !!currentOperator()&&!isAdmin();}catch{return false;}};
 const prev=render;
 render=function(){

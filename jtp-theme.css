@@ -311,3 +311,4 @@ dialog#dialog .dep-group .dep-head{grid-column:1/-1;color:var(--navy);font-size:
 .lastmove-old{color:#B91C1C}
 .lastmove-old small{color:#B91C1C}
 #inflow-panel{margin-top:1rem}
+.inflow-page main > .demo{display:none}

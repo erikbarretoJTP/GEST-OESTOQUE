@@ -1,5 +1,5 @@
 // Listas do robô do Azure (SQL 21, data-sync → window.JTP_EXTRA):
-//  * Valor de estoque (tela 1): entradas dos últimos 90 dias com linha acima de R$ 1.000 e sem saída do item depois;
+//  * aba própria "Entradas sem saída" (tela 10, Admin/Gerente/Líder): entradas dos últimos 90 dias com linha acima de R$ 1.000 e sem saída do item depois;
 //  * Itens sem WMS (tela 5): última movimentação de cada item (coluna nova e no Exportar).
 (function(){
 const ORIG={SO:'Saída (SO)',AS:'Ajuste (AS)',EM:'Entrada manual (EM)',REC:'Recebimento',TF:'Transferência'};
@@ -44,28 +44,62 @@ function inflowRows(){
   });});
   return out.sort((a,b)=>b.value-a.value);
 }
-function inflowPanel(){
+// ---------- aba "Entradas sem saída" (tela 10) ----------
+const PAGE=10,SEE=['Admin','Gerente','Líder de almoxarifado'];
+let inflowQuery='',inflowSort='value';
+const canSee=()=>{try{const u=selectedUser();return !!u&&SEE.includes(u.role);}catch(e){return false;}};
+function navBtn(){
+  const nav=document.getElementById('nav');if(!nav)return;
+  let b=nav.querySelector(`button[data-page="${PAGE}"]`);
+  if(!b){b=document.createElement('button');b.dataset.page=PAGE;b.innerHTML='<span class="nav-icon">↧</span>Entradas sem saída';
+    const after=nav.querySelector('button[data-page="1"]');if(after)after.after(b);else nav.append(b);}
+  b.hidden=!canSee();b.classList.toggle('active',page===PAGE);
+}
+const SORTS={value:['Valor da entrada · maior primeiro',(a,b)=>b.value-a.value],days:['Dias sem saída · mais antigo primeiro',(a,b)=>String(a.day).localeCompare(String(b.day))||b.value-a.value],
+  stock:['Valor em estoque hoje · maior primeiro',(a,b)=>b.stockValue-a.stockValue],unit:['Garagem',(a,b)=>a.u.localeCompare(b.u)||b.value-a.value]};
+function paintTab(){
   const ex=window.JTP_EXTRA&&window.JTP_EXTRA.inflow||{};
-  if(!Object.keys(ex).length)return null;
-  const rows=inflowRows(),total=rows.reduce((s,r)=>s+r.value,0),pages=Math.max(1,Math.ceil(rows.length/30));
-  inflowPage=Math.min(Math.max(1,inflowPage),pages);
-  const shown=rows.slice((inflowPage-1)*30,inflowPage*30);
+  $('title').textContent='Entradas sem saída';
+  $('subtitle').textContent='Recebimentos acima de R$ 1.000 nos últimos 90 dias sem nenhuma saída do item depois da entrada.';
+  if(!Object.keys(ex).length){$('content').innerHTML='<div class="panel"><p class="source-note">A lista ainda não chegou. Ela é gravada pelo robô do Azure às 7h05 e às 12h05.</p></div>';exported=[];return;}
+  const q=inflowQuery.toLocaleLowerCase('pt-BR');
+  const rows=inflowRows().filter(r=>!q||`${r.sku} ${r.name} ${r.supplier} ${r.doc}`.toLocaleLowerCase('pt-BR').includes(q)).sort(SORTS[inflowSort][1]);
+  const total=rows.reduce((s,r)=>s+r.value,0),skus=new Set(rows.map(r=>r.u+'|'+r.sku)).size,stockNow=[...new Map(rows.map(r=>[r.u+'|'+r.sku,r.stockValue])).values()].reduce((s,v)=>s+v,0);
+  const byUnit={};rows.forEach(r=>{const x=byUnit[r.u]=byUnit[r.u]||{n:0,v:0};x.n++;x.v+=r.value;});
+  const pages=Math.max(1,Math.ceil(rows.length/50));inflowPage=Math.min(Math.max(1,inflowPage),pages);
+  const shown=rows.slice((inflowPage-1)*50,inflowPage*50);
   const upto=Object.values(ex).map(x=>x.until).filter(Boolean).sort().pop();
-  const el=document.createElement('div');el.className='panel table-panel';el.id='inflow-panel';
-  el.innerHTML=`<div class="panel-heading"><h2>Entradas acima de R$ 1.000 sem saída</h2><small>${rows.length} entradas · ${brl(total)} · últimos 90 dias${upto?' · movimento até '+brD(upto):''}</small></div>
-  <p class="source-note">Recebimentos com valor da linha acima de R$ 1.000 em que o item não teve nenhuma saída (SO, ajuste negativo ou transferência) na garagem depois da entrada. Ajuda a achar compras que estão inflando o estoque.</p>
+  exported=rows.map(r=>({Estoque:r.u,Garagem:unitName(r.u),Codigo:r.sku,Descricao:r.name,Grupo:r.group,DataEntrada:brD(r.day),Documento:r.doc,Fornecedor:r.supplier,QtdEntrada:r.qty,ValorEntrada:r.value,DiasSemSaida:days(r.day),SaldoHoje:r.stock,Unidade:r.measure,ValorSaldoHoje:r.stockValue}));
+  $('content').innerHTML=`<div class="cards stock-cards">
+   <div class="card"><span class="label">VALOR DAS ENTRADAS SEM SAÍDA</span><div class="value">${brl(total)}</div><small>${n0(rows.length)} entradas · últimos 90 dias</small></div>
+   <div class="card"><span class="label">ITENS</span><div class="value">${n0(skus)}</div><small>Códigos distintos por garagem</small></div>
+   <div class="card"><span class="label">ESSES ITENS EM ESTOQUE HOJE</span><div class="value">${brl(stockNow)}</div><small>Saldo SAP · ${esc(sourceMeta.sapBalanceDate||'')}</small></div></div>
+  ${Object.keys(byUnit).length>1?`<div class="panel table-panel"><div class="panel-heading"><h2>Por garagem</h2><small>${upto?'Movimento do SAP até '+brD(upto):''}</small></div>${table(['GARAGEM','ENTRADAS','VALOR'],Object.keys(byUnit).sort((a,b)=>byUnit[b].v-byUnit[a].v).map(u=>`<tr><td>${esc(unitName(u))}<small>Estoque ${esc(u)}</small></td><td>${n0(byUnit[u].n)}</td><td><b>${brl(byUnit[u].v)}</b></td></tr>`))}</div>`:''}
+  <div class="filters"><label>CÓDIGO, DESCRIÇÃO, FORNECEDOR OU DOCUMENTO<input id="inflow-query" value="${esc(inflowQuery)}" placeholder="Digite para filtrar" autocomplete="off"></label>
+   <label class="stock-order">ORDENAR POR<select id="inflow-sort">${Object.entries(SORTS).map(([k,v])=>`<option value="${k}" ${k===inflowSort?'selected':''}>${v[0]}</option>`).join('')}</select></label></div>
+  <div class="panel table-panel" id="inflow-panel"><div class="panel-heading"><h2>Entradas acima de R$ 1.000 sem saída</h2><small>${n0(rows.length)} entradas${upto?' · movimento até '+brD(upto):''}</small></div>
+  <p class="source-note">Conta como saída: SO, ajuste negativo (AS) ou transferência para outro depósito, na mesma garagem, depois da data da entrada. Ajuda a achar compras que estão inflando o estoque.</p>
   ${rows.length?table(['GARAGEM','CÓDIGO / DESCRIÇÃO','GRUPO','ENTRADA','QTD. ENTRADA','VALOR ENTRADA','SALDO HOJE'],shown.map(r=>{const d=days(r.day);return `<tr><td>${esc(unitName(r.u))}<small>Estoque ${esc(r.u)}</small></td><td><b>${esc(r.sku)}</b><small>${esc(r.name)}</small></td><td>${esc(r.group)}</td><td>${esc(brD(r.day))}<small>${esc(r.doc?'Doc. '+r.doc:'')}${r.supplier?' · '+esc(r.supplier):''}</small><small>${d!=null?'há '+d+' dias sem saída':''}</small></td><td>${n0(r.qty)}</td><td><b>${brl(r.value)}</b></td><td>${n0(r.stock)} ${esc(r.measure)}<small>${brl(r.stockValue)}</small></td></tr>`;})):'<p class="source-note">Nenhuma entrada nessa condição para o filtro escolhido.</p>'}
-  <div class="actions pagination"><button class="secondary" id="inflow-csv">↓ Exportar lista</button><button class="secondary" id="inflow-prev" ${inflowPage===1?'disabled':''}>Anterior</button><span>${inflowPage} / ${pages}</span><button class="secondary" id="inflow-next" ${inflowPage===pages?'disabled':''}>Próxima</button></div>`;
-  el.querySelector('#inflow-prev').onclick=()=>{inflowPage--;render();document.getElementById('inflow-panel')?.scrollIntoView();};
-  el.querySelector('#inflow-next').onclick=()=>{inflowPage++;render();document.getElementById('inflow-panel')?.scrollIntoView();};
-  el.querySelector('#inflow-csv').onclick=()=>csv(rows.map(r=>({Estoque:r.u,Garagem:unitName(r.u),Codigo:r.sku,Descricao:r.name,Grupo:r.group,DataEntrada:brD(r.day),Documento:r.doc,Fornecedor:r.supplier,QtdEntrada:r.qty,ValorEntrada:r.value,DiasSemSaida:days(r.day),SaldoHoje:r.stock,Unidade:r.measure,ValorSaldoHoje:r.stockValue})),'entradas-sem-saida.csv');
-  return el;
+  <div class="actions pagination"><button class="secondary" id="inflow-prev" ${inflowPage===1?'disabled':''}>Anterior</button><span>${inflowPage} / ${pages}</span><button class="secondary" id="inflow-next" ${inflowPage===pages?'disabled':''}>Próxima</button></div></div>`;
+  $('inflow-prev').onclick=()=>{inflowPage--;render();$('inflow-panel')?.scrollIntoView();};
+  $('inflow-next').onclick=()=>{inflowPage++;render();$('inflow-panel')?.scrollIntoView();};
+  $('inflow-sort').onchange=e=>{inflowSort=e.target.value;inflowPage=1;render();};
+  $('inflow-query').oninput=e=>{const v=e.target.value,pos=e.target.selectionStart;inflowQuery=v;inflowPage=1;render();const i=$('inflow-query');if(i){i.focus();i.setSelectionRange(pos,pos);}};
 }
 const prev=render;
 render=function(){
+  navBtn();
+  if(page===PAGE&&!canSee())page=4;
+  document.body.classList.toggle('inflow-page',page===PAGE);
+  if(page===PAGE){
+    page=1;try{prev.apply(this,arguments);}finally{page=PAGE;}
+    try{paintTab();if($('new'))$('new').hidden=true;if($('export'))$('export').hidden=false;}catch(e){console.warn('entradas sem saída',e);}
+    document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',Number(b.dataset.page)===PAGE));
+    navBtn();return;
+  }
   prev.apply(this,arguments);
+  navBtn();
   try{
-    if(page===1){const p=inflowPanel();if(p)$('content').appendChild(p);}
     if(page===5&&window.JTP_EXTRA&&Object.keys(window.JTP_EXTRA.lastmove||{}).length){
       const t=$('content').querySelector('.table-panel table');if(!t)return;
       const hr=t.querySelector('thead tr');if(hr&&!hr.querySelector('.lastmove-h')){const th=document.createElement('th');th.className='lastmove-h';th.textContent='ÚLTIMA MOVIMENTAÇÃO';hr.appendChild(th);}
