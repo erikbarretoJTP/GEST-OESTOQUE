@@ -60,7 +60,7 @@ const SORTS={value:['Valor da entrada · maior primeiro',(a,b)=>b.value-a.value]
 function paintTab(){
   const ex=window.JTP_EXTRA&&window.JTP_EXTRA.inflow||{};
   $('title').textContent='Entradas sem saída';
-  $('subtitle').textContent='Recebimentos acima de R$ 1.000 nos últimos 90 dias sem nenhuma saída do item depois da entrada.';
+  $('subtitle').textContent='Recebimentos acima de R$ 1.000 (últimos 90 dias, com 15 dias ou mais) de itens que ainda têm saldo e não tiveram saída.';
   if(!Object.keys(ex).length){$('content').innerHTML='<div class="panel"><p class="source-note">A lista ainda não chegou. Ela é gravada pelo robô do Azure às 7h05 e às 12h05.</p></div>';exported=[];return;}
   const q=inflowQuery.toLocaleLowerCase('pt-BR');
   const rows=inflowRows().filter(r=>!q||`${r.sku} ${r.name} ${r.supplier} ${r.doc}`.toLocaleLowerCase('pt-BR').includes(q)).sort(SORTS[inflowSort][1]);
@@ -78,7 +78,7 @@ function paintTab(){
   <div class="filters"><label>CÓDIGO, DESCRIÇÃO, FORNECEDOR OU DOCUMENTO<input id="inflow-query" value="${esc(inflowQuery)}" placeholder="Digite para filtrar" autocomplete="off"></label>
    <label class="stock-order">ORDENAR POR<select id="inflow-sort">${Object.entries(SORTS).map(([k,v])=>`<option value="${k}" ${k===inflowSort?'selected':''}>${v[0]}</option>`).join('')}</select></label></div>
   <div class="panel table-panel" id="inflow-panel"><div class="panel-heading"><h2>Entradas acima de R$ 1.000 sem saída</h2><small>${n0(rows.length)} entradas${upto?' · movimento até '+brD(upto):''}</small></div>
-  <p class="source-note">Conta como saída: SO, ajuste negativo (AS) ou transferência para outro depósito, na mesma garagem, depois da data da entrada. Ajuda a achar compras que estão inflando o estoque.</p>
+  <p class="source-note">Conta como saída: SO, ajuste negativo (AS) ou transferência, na mesma garagem, depois da entrada. Fora: recebimentos estornados, entradas com menos de 15 dias até o último dia de movimento, itens sem saldo hoje e o CD (a saída do CD para as garagens não aparece como SO/TF). Ajuda a achar compras que estão inflando o estoque.</p>
   ${rows.length?table(['GARAGEM','CÓDIGO / DESCRIÇÃO','GRUPO','ENTRADA','QTD. ENTRADA','VALOR ENTRADA','SALDO HOJE'],shown.map(r=>{const d=days(r.day);return `<tr><td>${esc(unitName(r.u))}<small>Estoque ${esc(r.u)}</small></td><td><b>${esc(r.sku)}</b><small>${esc(r.name)}</small></td><td>${esc(r.group)}</td><td>${esc(brD(r.day))}<small>${esc(r.doc?'Doc. '+r.doc:'')}${r.supplier?' · '+esc(r.supplier):''}</small><small>${d!=null?'há '+d+' dias sem saída':''}</small></td><td>${n0(r.qty)}</td><td><b>${brl(r.value)}</b></td><td>${n0(r.stock)} ${esc(r.measure)}<small>${brl(r.stockValue)}</small></td></tr>`;})):'<p class="source-note">Nenhuma entrada nessa condição para o filtro escolhido.</p>'}
   <div class="actions pagination"><button class="secondary" id="inflow-prev" ${inflowPage===1?'disabled':''}>Anterior</button><span>${inflowPage} / ${pages}</span><button class="secondary" id="inflow-next" ${inflowPage===pages?'disabled':''}>Próxima</button></div></div>`;
   $('inflow-prev').onclick=()=>{inflowPage--;render();$('inflow-panel')?.scrollIntoView();};
