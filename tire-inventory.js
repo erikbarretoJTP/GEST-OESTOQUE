@@ -1,5 +1,5 @@
-// Tela 9 · Inventário de pneus (SQL 18). Almoxarife e líder lançam todo dia até as 10h a contagem dos pneus do SAP da
-// garagem, com pelo menos 1 foto do estoque; gerente, PCM e admin consultam o histórico e o relatório do dia (o mesmo
+// Tela 9 · Inventário de pneus (SQL 18 + 19). Contagem cega, como no rotativo: almoxarife e líder lançam todo dia até as
+// 10h o código SAP e a quantidade física de cada pneu, sem ver SAP nem Praxio, com pelo menos 1 foto do estoque; gerente, PCM e admin consultam o histórico e o relatório do dia (o mesmo
 // conteúdo do e-mail das 11h). Tudo pelo gateway (JTP_RPC). A tela só é redesenhada quando os dados dela mudam, para a
 // atualização automática do site não apagar o que está sendo digitado.
 (function(){
@@ -48,18 +48,20 @@ async function loadPhoto(id){
   const img=document.querySelector(`img[data-photo="${id}"]`);if(img&&T.photos[id].startsWith('data:'))img.src=T.photos[id];
 }
 
-// ---------- linhas (itens do inventário ou, antes de começar, itens do SAP) ----------
+// ---------- linhas lançadas (contagem cega: só código e quantidade) ----------
 function rows(){
   const i=inv();
-  const base=i?i.items.map(x=>({sku:x.sku,description:x.description,measure:x.measure,kind:x.kind,sap:Number(x.sap||0),counted:x.counted,extra:x.extra}))
-    :(T.ctx?.sap||[]).map(x=>({sku:x.sku,description:x.description,measure:x.measure,kind:x.kind,sap:Number(x.sap||0),counted:null,extra:false}));
+  const base=(i?.items||[]).filter(x=>x.counted!=null).map(x=>({sku:x.sku,description:x.description,measure:x.measure,kind:x.kind,sap:x.sap==null?null:Number(x.sap),counted:x.counted,extra:x.extra}));
   for(const [sku,d] of Object.entries(T.dirty)){
-    const r=base.find(x=>x.sku===sku);
-    if(r)r.counted=d.counted;else if(d.counted!=null)base.push({sku,description:d.description||'',measure:d.measure||null,kind:d.kind||'Novo',sap:0,counted:d.counted,extra:true});
+    const k=base.findIndex(x=>x.sku===sku);
+    if(d.counted==null){if(k>=0)base.splice(k,1);}
+    else if(k>=0)base[k].counted=d.counted;
+    else base.push({sku,description:d.description||'',measure:d.measure||null,kind:d.kind||'',sap:null,counted:d.counted,extra:false});
   }
-  base.forEach(r=>{if(!r.description)r.description=(window.JTP_ITEM_DESCRIPTIONS||{})[r.sku]||'';});
+  base.forEach(r=>{if(!r.description)r.description=codeOf(r.sku)?.description||(window.JTP_ITEM_DESCRIPTIONS||{})[r.sku]||'';});
   return base;
 }
+const codeOf=sku=>(T.ctx?.codes||[]).find(c=>c.sku===sku);
 function praxioOf(measure,kind){const p=(T.ctx?.praxio||[]).find(x=>x.measure===measure&&x.kind===kind);return p?Number(p.qty):0;}
 function groups(list){
   const g=new Map();
@@ -75,7 +77,7 @@ function head(){
   const opts=list.map(b=>`<option value="${h(b.id)}"${b.id===T.branch?' selected':''}>${h(b.id)} · ${h(b.name)}</option>`).join('');
   const tab=(k,l)=>`<button class="${T.tab===k?'primary':'secondary'}" data-tire-tab="${k}">${l}</button>`;
   return `<div class="tire-head"><label class="tire-branch">GARAGEM<select id="tire-branch">${opts||'<option>—</option>'}</select></label>
-   <div class="tire-tabs">${tab('lancar','Inventário de hoje')}${tab('hist','Histórico')}${tab('rel','Relatório do dia')}</div></div>`;
+   <div class="tire-tabs">${tab('lancar','Inventário de hoje')}${tab('hist','Histórico')}${T.ctx?.canCompare?tab('rel','Relatório do dia'):''}</div></div>`;
 }
 function statusBadge(i){
   if(!i)return '<span class="badge warn">Não iniciado</span>';
@@ -104,37 +106,53 @@ function photosBlock(i,ro){
   const add=ro?'':`<label class="secondary tire-photo-add">＋ Adicionar foto<input id="tire-photo-input" type="file" accept="image/*" capture="environment" multiple hidden></label>`;
   return `<div class="tire-photos">${ph||'<p class="source-note">Nenhuma foto ainda. Pelo menos 1 foto do estoque é obrigatória para finalizar.</p>'}</div>${add}`;
 }
+function blindTable(list,ro){
+  if(!list.length)return `<p class="source-note">${ro?'Nenhum pneu lançado.':'Nenhum pneu lançado ainda. Escolha o código SAP do pneu que está contando, informe a quantidade e clique em Adicionar.'}</p>`;
+  const body=list.map(r=>`<tr><td><b>${h(r.sku)}</b></td><td>${h(r.description)}</td><td>${h(r.measure||'')}</td><td class="tire-num">${ro?`<b>${n0(r.counted)}</b>`:`<input class="tire-count" type="number" inputmode="numeric" min="0" step="1" data-sku="${h(r.sku)}" value="${h(r.counted)}" aria-label="Quantidade ${h(r.sku)}">`}</td>${ro?'':`<td class="tire-num"><button class="secondary tire-del" data-tire-del="${h(r.sku)}" aria-label="Remover ${h(r.sku)}">Remover</button></td>`}</tr>`).join('');
+  const tot=list.reduce((s,r)=>s+Number(r.counted||0),0);
+  return `<div class="table-scroll"><table class="tire-table"><thead><tr><th>CÓDIGO SAP</th><th>DESCRIÇÃO</th><th>MEDIDA</th><th class="tire-num">QUANTIDADE</th>${ro?'':'<th></th>'}</tr></thead><tbody>${body}
+   <tr class="tire-sub"><td>Total contado</td><td></td><td></td><td class="tire-num">${n0(tot)}</td>${ro?'':'<td></td>'}</tr></tbody></table></div>`;
+}
+function addForm(list){
+  const codes=(T.ctx?.codes||[]);
+  const opt=c=>`<option value="${h(c.sku)}">${h(c.sku)} · ${h(c.description)}</option>`;
+  const sap=codes.filter(c=>c.inSap),outros=codes.filter(c=>!c.inSap);
+  return `<div class="tire-add"><select id="tire-add-sku" aria-label="Código SAP"><option value="">Código SAP do pneu…</option>
+     ${sap.length?`<optgroup label="Pneus da garagem">${sap.map(opt).join('')}</optgroup>`:''}${outros.length?`<optgroup label="Outros códigos de pneu">${outros.map(opt).join('')}</optgroup>`:''}</select>
+   <input id="tire-add-qty" type="number" inputmode="numeric" min="0" step="1" placeholder="Qtd" aria-label="Quantidade">
+   <button class="primary" id="tire-add-btn">Adicionar</button></div>`;
+}
 function lancar(){
   const c=T.ctx;if(!c)return '';
   if(!c.branch)return '<div class="panel"><p class="source-note">Seu perfil não tem acesso ao inventário de pneus de nenhuma garagem (BP, EG e RB). Fale com o admin.</p></div>';
   const i=inv(),ro=!editable(),list=rows();
   const now=new Date(),late=now.getHours()>=DEADLINE&&(!i||i.status!=='Finalizado');
-  const extraOpts=(c.catalog||[]).filter(x=>!list.some(r=>r.sku===x.sku)).map(x=>`<option value="${h(x.sku)}">${h(x.sku)} · ${h(x.description)}</option>`).join('');
-  const pend=list.filter(r=>r.counted==null).length;
+  const compare=i&&i.status==='Finalizado'&&!i.blind&&c.canCompare;
   return `<div class="panel tire-panel">
-   <div class="panel-heading"><div><h2>Inventário de pneus · ${h(brD(c.today))}</h2><small>Saldo SAP de ${h(c.sapDate||'—')} · Praxio copiado às ${h(brDT(c.praxioCopy))}</small></div><div>${statusBadge(i)}</div></div>
+   <div class="panel-heading"><div><h2>Inventário de pneus · ${h(brD(c.today))}</h2><small>${compare?`Saldo SAP de ${h(c.sapDate||'—')} · Praxio copiado às ${h(brDT(c.praxioCopy))}`:'Contagem cega: lance só o que está fisicamente no estoque'}</small></div><div>${statusBadge(i)}</div></div>
    ${late?'<p class="tire-alert">Já passou das 10h e o inventário de hoje não foi finalizado. O e-mail das 11h sai com o aviso "inventário não lançado".</p>':''}
    ${!c.canEdit?'<p class="source-note">Seu perfil só consulta. Quem lança é o almoxarife ou o líder da garagem.</p>':''}
-   ${countTable(list,ro)}
-   ${ro||!extraOpts?'':`<div class="tire-extra"><select id="tire-extra"><option value="">Pneu encontrado que não está no saldo SAP…</option>${extraOpts}</select><button class="secondary" id="tire-extra-add">Adicionar</button></div>`}
+   ${!ro?'<p class="source-note">Conte os pneus do estoque e lance cada código SAP com a quantidade encontrada. O saldo do SAP e o estoque do Praxio não aparecem aqui; a comparação é feita depois de finalizar.</p>'+addForm(list):''}
+   ${compare?countTable(i.items.map(x=>({...x,sap:Number(x.sap||0)})),true):blindTable(list,ro)}
    <h3 class="tire-h3">Fotos do estoque</h3>${photosBlock(i,ro)}
    <h3 class="tire-h3">Observação</h3>
    ${ro?`<p class="tire-obs">${h(i?.observation||'—')}</p>`:`<textarea id="tire-obs" rows="3" maxlength="2000" placeholder="Ex.: 4 pneus aguardando retirada da recapadora">${h(i?.observation||'')}</textarea>`}
    <div class="actions">
-    <span class="tire-save-state">${T.saving?'Salvando…':T.savedAt?'Salvo às '+T.savedAt:''}${!ro&&pend?` · faltam ${pend} item(ns)`:''}</span>
+    <span class="tire-save-state">${T.saving?'Salvando…':T.savedAt?'Salvo às '+T.savedAt:''}</span>
     ${!ro?'<button class="secondary" id="tire-save">Salvar</button><button class="primary" id="tire-finish">Finalizar inventário</button>':''}
     ${i&&i.status==='Finalizado'&&['Admin','Líder de almoxarifado'].includes(c.role)&&c.canEdit?'<button class="secondary" id="tire-reopen">Reabrir</button>':''}
    </div></div>`;
 }
 function historico(){
-  const rowsH=(T.hist||[]).map(r=>`<tr data-tire-open="${h(r.id)}" class="tire-click"><td><b>${h(brD(r.date))}</b></td><td>${r.status==='Finalizado'?'<span class="badge">Finalizado</span>':'<span class="badge warn">Em andamento</span>'}</td><td>${h(brDT(r.finishedAt))}<small>${h(r.finishedBy||r.startedBy||'')}</small></td><td class="tire-num">${n0(r.counted)}</td><td class="tire-num">${n0(r.sap)}</td><td class="tire-num${cls(r.difSap)}">${sg(r.difSap)}</td><td class="tire-num">${n0(r.photos)}</td><td>${h(r.observation||'')}</td></tr>`).join('');
+  const cmp=!!T.ctx?.canCompare;
+  const rowsH=(T.hist||[]).map(r=>`<tr data-tire-open="${h(r.id)}" class="tire-click"><td><b>${h(brD(r.date))}</b></td><td>${r.status==='Finalizado'?'<span class="badge">Finalizado</span>':'<span class="badge warn">Em andamento</span>'}</td><td>${h(brDT(r.finishedAt))}<small>${h(r.finishedBy||r.startedBy||'')}</small></td><td class="tire-num">${n0(r.counted)}</td>${cmp?`<td class="tire-num">${n0(r.sap)}</td><td class="tire-num${cls(r.difSap)}">${sg(r.difSap)}</td>`:''}<td class="tire-num">${n0(r.photos)}</td><td>${h(r.observation||'')}</td></tr>`).join('');
   const v=T.view;
   return `<div class="panel table-panel"><div class="panel-heading"><h2>Histórico do inventário de pneus</h2>
    <div class="tire-range"><input type="date" id="tire-from" value="${h(T.histFrom)}"><input type="date" id="tire-to" value="${h(T.histTo)}"><button class="secondary" id="tire-hist-go">Ver</button></div></div>
-   <div class="table-scroll"><table><thead><tr><th>DATA</th><th>SITUAÇÃO</th><th>FINALIZADO</th><th class="tire-num">CONTADO</th><th class="tire-num">SAP</th><th class="tire-num">CONTADO − SAP</th><th class="tire-num">FOTOS</th><th>OBSERVAÇÃO</th></tr></thead>
+   <div class="table-scroll"><table><thead><tr><th>DATA</th><th>SITUAÇÃO</th><th>FINALIZADO</th><th class="tire-num">CONTADO</th>${cmp?'<th class="tire-num">SAP</th><th class="tire-num">CONTADO − SAP</th>':''}<th class="tire-num">FOTOS</th><th>OBSERVAÇÃO</th></tr></thead>
    <tbody>${T.hist==null?'<tr><td colspan="8" class="empty">Carregando…</td></tr>':rowsH||'<tr><td colspan="8" class="empty">Nenhum inventário no período.</td></tr>'}</tbody></table></div></div>
-   ${v?`<div class="panel tire-panel" style="margin-top:20px"><div class="panel-heading"><div><h2>Inventário de ${h(brD(v.date))}</h2><small>Saldo SAP de ${h(v.sapDate||'—')} · Praxio de ${h(brDT(v.praxioCopy))}</small></div><div>${statusBadge(v)}</div></div>
-     ${countTable(v.items.map(x=>({...x,sap:Number(x.sap||0)})),true)}<h3 class="tire-h3">Fotos</h3>${photosBlock(v,true)}<h3 class="tire-h3">Observação</h3><p class="tire-obs">${h(v.observation||'—')}</p></div>`:''}`;
+   ${v?`<div class="panel tire-panel" style="margin-top:20px"><div class="panel-heading"><div><h2>Inventário de ${h(brD(v.date))}</h2><small>${v.blind?'Contagem':`Saldo SAP de ${h(v.sapDate||'—')} · Praxio de ${h(brDT(v.praxioCopy))}`}</small></div><div>${statusBadge(v)}</div></div>
+     ${v.blind?blindTable(v.items,true):countTable(v.items.map(x=>({...x,sap:Number(x.sap||0)})),true)}<h3 class="tire-h3">Fotos</h3>${photosBlock(v,true)}<h3 class="tire-h3">Observação</h3><p class="tire-obs">${h(v.observation||'—')}</p></div>`:''}`;
 }
 function relatorio(){
   const r=T.report;
@@ -236,11 +254,11 @@ document.addEventListener('input',e=>{
   if(page!==PAGE)return;
   const t=e.target;
   if(t.matches('.tire-count')){
-    const v=t.value.trim();const q=v===''?null:Math.max(0,Math.round(Number(v)));
-    if(v!==''&&!Number.isFinite(Number(v)))return;
+    const v=t.value.trim();if(v===''||!Number.isFinite(Number(v)))return;const q=Math.max(0,Math.round(Number(v)));
     T.dirty[t.dataset.sku]=Object.assign(T.dirty[t.dataset.sku]||{},{counted:q});queueSave();
   }else if(t.id==='tire-obs')queueSave();
 });
+document.addEventListener('keydown',e=>{if(page===PAGE&&e.key==='Enter'&&e.target.id==='tire-add-qty'){e.preventDefault();document.getElementById('tire-add-btn')?.click();}});
 document.addEventListener('change',e=>{
   if(page!==PAGE)return;
   const t=e.target;
@@ -260,21 +278,26 @@ document.addEventListener('click',async e=>{
     case 'tire-save':await save();T.msg=T.err?'':'Contagem salva.';paint();return;
     case 'tire-finish':{
       await save();if(T.err)return;
-      const pend=rows().filter(r=>r.counted==null).length;
-      if(pend){T.err=`Falta contar ${pend} item(ns). Se não houver o pneu no estoque, lance 0.`;paint();return;}
+      if(!rows().length){T.err='Lance pelo menos 1 pneu contado (código SAP e quantidade).';paint();return;}
       if(!(inv()?.photos||[]).length){T.err='Envie pelo menos 1 foto do estoque para finalizar.';paint();return;}
-      if(!confirm('Finalizar o inventário de pneus de hoje? Depois de finalizado, só o líder ou o admin reabre.'))return;
+      if(!confirm('Finalizar o inventário de pneus de hoje? Os códigos que você não lançou contam como 0 (não encontrados). Depois de finalizado, só o líder ou o admin reabre.'))return;
       const obs=document.getElementById('tire-obs')?.value??null;
       return act(()=>rpc('jtp_tire_finish',{p_inventory:inv().id,p_observation:obs}),'Inventário finalizado. Obrigado!');}
     case 'tire-reopen':if(confirm('Reabrir o inventário de hoje?'))act(()=>rpc('jtp_tire_reopen',{p_inventory:inv().id}),'Inventário reaberto.');return;
-    case 'tire-extra-add':{
-      const s=document.getElementById('tire-extra');const sku=s?.value;if(!sku)return;
-      const c=(T.ctx.catalog||[]).find(x=>x.sku===sku)||{};
-      T.dirty[sku]={counted:0,description:c.description||''};paint();queueSave();
-      setTimeout(()=>{const i=document.querySelector(`.tire-count[data-sku="${CSS.escape(sku)}"]`);if(i){i.focus();i.select();}},50);return;}
+    case 'tire-add-btn':{
+      const sel=document.getElementById('tire-add-sku'),qi=document.getElementById('tire-add-qty');
+      const sku=sel?.value,q=qi?.value.trim();
+      if(!sku){T.err='Escolha o código SAP do pneu.';paint();return;}
+      if(q===''||!Number.isFinite(Number(q))||Number(q)<0){T.err='Informe a quantidade contada.';paint();setTimeout(()=>document.getElementById('tire-add-qty')?.focus(),30);return;}
+      const c=codeOf(sku)||{};
+      const atual=rows().find(r=>r.sku===sku);
+      T.dirty[sku]={counted:Math.round(Number(q))+(atual&&confirm(`${sku} já foi lançado com ${atual.counted}. Somar ${q}? (Cancelar = substituir pela nova quantidade)`)?Number(atual.counted):0),description:c.description||'',measure:c.measure||null};
+      T.err='';paint();queueSave();
+      setTimeout(()=>document.getElementById('tire-add-sku')?.focus(),30);return;}
     case 'tire-hist-go':T.histFrom=document.getElementById('tire-from').value;T.histTo=document.getElementById('tire-to').value;T.view=null;loadHist();return;
     case 'tire-rel-go':T.reportDate=document.getElementById('tire-rel-date').value;loadReport();return;
   }
+  if(t.dataset.tireDel){const sku=t.dataset.tireDel;if(confirm(`Remover ${sku} da contagem?`)){T.dirty[sku]={counted:null};paint();queueSave();}return;}
   if(t.dataset.photoDel){if(confirm('Excluir esta foto?'))act(()=>rpc('jtp_tire_photo_delete',{p_photo:t.dataset.photoDel}));return;}
   if(t.dataset.tireOpen){try{T.view=await rpc('jtp_tire_inventory_get',{p_inventory:t.dataset.tireOpen});}catch(err){T.err=msgOf(err);}paint();
     setTimeout(()=>document.querySelector('.tire-panel')?.scrollIntoView({behavior:'smooth'}),50);}

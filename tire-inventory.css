@@ -21,6 +21,11 @@ body.tire-page #new,body.tire-page .filters,body.tire-page main>.demo{display:no
 .tire-photo figcaption{font-size:11px;color:#53627E;padding:6px 8px;display:flex;justify-content:space-between;align-items:center;gap:6px}
 .tire-photo-del{min-height:28px;padding:4px 8px;font-size:11px}
 .tire-photo-add{display:inline-flex;align-items:center;cursor:pointer}
+.tire-add{display:flex;gap:8px;margin:0 0 16px;flex-wrap:wrap;align-items:center;background:#EEF2F7;border-radius:4px;padding:12px}
+.tire-add select{flex:1;min-width:240px;min-height:42px;padding:6px 10px;border:1px solid #c9d3e0;border-radius:6px;background:#fff;font-size:14px}
+.tire-add input{width:100px;min-height:42px;padding:6px 10px;border:1px solid #c9d3e0;border-radius:6px;font-size:16px;text-align:right}
+.tire-add .primary{min-height:42px}
+.tire-del{min-height:32px;padding:4px 10px;font-size:11px}
 .tire-extra{display:flex;gap:8px;margin:14px 0 0;flex-wrap:wrap}
 .tire-extra select{flex:1;min-width:240px;min-height:39px;padding:6px 10px;border:1px solid #dce3ec;border-radius:6px;background:#fff}
 #tire-obs{width:100%;box-sizing:border-box;border:1px solid #dce3ec;border-radius:6px;padding:10px;font:inherit;font-size:13px}
@@ -29,4 +34,4 @@ body.tire-page #new,body.tire-page .filters,body.tire-page main>.demo{display:no
 .tire-range{display:flex;gap:8px;flex-wrap:wrap}
 .tire-range input{min-height:39px;padding:4px 8px;border:1px solid #dce3ec;border-radius:6px}
 .tire-click{cursor:pointer}
-@media(max-width:700px){.tire-table td:empty{display:none!important}.tire-branch select{min-width:0;width:100%}.tire-branch{width:100%}.tire-photo{width:100%}.tire-table td,.tire-table th{padding:8px 10px}.tire-count{width:72px}}
+@media(max-width:700px){.tire-add select{min-width:0;width:100%}.tire-add input{flex:1}.tire-table td:empty{display:none!important}.tire-branch select{min-width:0;width:100%}.tire-branch{width:100%}.tire-photo{width:100%}.tire-table td,.tire-table th{padding:8px 10px}.tire-count{width:72px}}
