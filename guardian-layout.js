@@ -16,7 +16,7 @@ const I={
   6:'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM19 12l2-1-1-3-2 .2-1.5-1.5L16.7 4.5 13.7 3.6 12.6 5.4h-1.2L10.3 3.6 7.3 4.5 7.5 6.7 6 8.2 4 8 3 11l2 1-2 1 1 3 2-.2 1.5 1.5-.2 2.2 3 .9 1.1-1.8h1.2l1.1 1.8 3-.9-.2-2.2 1.5-1.5 2 .2 1-3z'
 };
 const GROUPS=[['Visão geral',[0,1,10,5,2]],['Inventários',[4,3,9]],['Operação',[7,8]],['Administração',[6]]];
-const svg=d=>`<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">${P}${d}"/></svg>`;
+const svg=d=>`<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">${P}${d}"/></svg>`;
 const shown=b=>!b.hidden&&b.style.display!=='none';
 let busy=false;
 

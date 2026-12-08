@@ -1,25 +1,25 @@
 /* Layout no padrão do Guardian (menu lateral escuro, topo branco, conteúdo claro, cards e pílulas). Carregado por último. */
-body.g-layout{--g-navy:#040443;--g-side:#040443;--g-side-hover:rgba(255,255,255,.07);--g-side-active:rgba(255,255,255,.12);--g-gold:#E9B84A;--g-bg:#f6f7f9;--g-line:#e4e7ec;--g-text:#101828;--g-muted:#667085;
+body.g-layout{--g-navy:#0D1A2F;--g-side:#0D1A2F;--g-side-hover:#172640;--g-side-active:#20304B;--g-gold:#EDB945;--g-amber:#F2A93B;--g-bg:#f3f5f8;--g-line:#e4e7ec;--g-text:#101828;--g-muted:#667085;
   background:var(--g-bg);color:var(--g-text);font-family:Inter,"Segoe UI",system-ui,sans-serif;font-size:13px}
 
 /* ---------- menu lateral ---------- */
-.g-layout aside{width:180px;background:var(--g-side)!important;box-shadow:none;flex-direction:column;overflow-y:auto}
+.g-layout aside{width:200px;background:var(--g-side)!important;box-shadow:none;flex-direction:column;overflow-y:auto}
 @media(min-width:701px){.g-layout aside{display:flex}}
-.g-layout .workspace{margin-left:180px}
-.g-layout aside .brand{display:flex;flex-direction:column;align-items:center;gap:2px;padding:20px 12px 18px;text-align:center}
+.g-layout .workspace{margin-left:200px}
+.g-layout aside .brand{display:flex;flex-direction:column;align-items:center;gap:3px;padding:24px 12px 22px;height:auto;min-height:0;flex:none;text-align:center}
 .g-layout aside .brand .g-logo{width:32px;height:36px;min-height:36px;flex:none;margin-bottom:8px}
-.g-layout aside .brand b{color:#fff;font-size:14px;font-weight:700;letter-spacing:0}
-.g-layout aside .brand small{color:var(--g-gold);font-size:12px;font-weight:600;letter-spacing:0;margin:0;display:block}
+.g-layout aside .brand b{color:#fff;font-size:14.5px;font-weight:700;letter-spacing:0}
+.g-layout aside .brand small{color:var(--g-amber);font-size:12px;font-weight:600;letter-spacing:0;margin:0;display:block}
 .g-layout aside .nav-label{display:none}
-.g-layout #nav{padding:0 8px;display:flex;flex-direction:column;gap:2px}
-.g-layout .g-section{color:var(--g-gold);font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:16px 10px 6px}
+.g-layout #nav{padding:0 7px 0 15px;display:flex;flex-direction:column;gap:2px}
+.g-layout .g-section{color:var(--g-amber);font-size:9.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:14px 12px 5px}
 .g-layout .g-section[hidden]{display:none}
-.g-layout #nav>button{width:100%;margin:0;padding:7px 10px;border-radius:6px;color:#fff;font-size:12.5px;font-weight:500;gap:9px;line-height:1.35;background:transparent;box-shadow:none;position:relative}
+.g-layout #nav>button{width:100%;margin:0;padding:6px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:6px;color:#fff;font-size:12.5px;font-weight:500;gap:8px;line-height:1.35;background:transparent;box-shadow:none;position:relative}
 .g-layout #nav>button:hover{background:var(--g-side-hover)}
 .g-layout #nav>button.active{background:var(--g-side-active)!important;box-shadow:none;font-weight:600}
-.g-layout #nav>button.active:before{content:'';position:absolute;left:-8px;top:6px;bottom:6px;width:3px;border-radius:0 3px 3px 0;background:var(--g-gold)}
+.g-layout #nav>button.active:before{content:'';position:absolute;left:-5px;top:4px;bottom:4px;width:3px;border-radius:2px;background:var(--g-gold)}
 .g-layout #nav>button.active:after{content:none}
-.g-layout #nav .nav-icon{width:18px;height:18px;display:inline-grid;place-items:center;color:#d0d5dd;font-size:15px}
+.g-layout #nav .nav-icon{width:16px;height:16px;display:inline-grid;place-items:center;color:#fff;font-size:15px}
 .g-layout #nav>button.active .nav-icon{color:#fff}
 .g-layout #nav .nav-icon svg{display:block}
 .g-layout .aside-bottom{position:static;margin-top:auto;padding:14px 18px;color:#98a2b3;font-size:11px;border-top:1px solid rgba(255,255,255,.08)}
@@ -40,7 +40,8 @@ body.g-layout{--g-navy:#040443;--g-side:#040443;--g-side-hover:rgba(255,255,255,
 .g-layout main{max-width:1180px;padding:20px 24px 28px}
 .g-layout .intro{margin-bottom:16px;align-items:center}
 .g-layout .intro .eyebrow{display:none}
-.g-layout .intro h1{font-size:20px;font-weight:700;letter-spacing:-.01em;color:var(--g-text);margin:0}
+.g-layout .intro h1{font-size:20px;font-weight:700;letter-spacing:-.01em;color:var(--g-text);margin:0;padding-bottom:0}
+.g-layout h1#title::after{content:none}
 .g-layout .intro p{color:var(--g-muted);font-size:12.5px;margin-top:2px}
 .g-layout main>.filters{background:#fff;border:1px solid var(--g-line);border-radius:8px;box-shadow:none;padding:10px 14px}
 .g-layout main>.filters label{color:var(--g-muted);font-size:10.5px;font-weight:600}
@@ -78,7 +79,9 @@ body.g-layout{--g-navy:#040443;--g-side:#040443;--g-side-hover:rgba(255,255,255,
   .g-collapsed aside .brand b,.g-collapsed aside .brand small,.g-collapsed .aside-bottom{display:none}
   .g-collapsed .g-section{font-size:0;padding:10px 6px 4px}
   .g-collapsed .g-section:before{content:'';display:block;height:1px;background:rgba(255,255,255,.14)}
+  .g-collapsed #nav{padding:0 8px}
   .g-collapsed #nav>button{justify-content:center;padding:9px 0}
+  .g-collapsed #nav>button.active:before{left:-8px}
   .g-collapsed #nav>button .g-text{display:none}
   .g-collapsed #nav .nav-icon{width:20px;height:20px}
 }
