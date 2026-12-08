@@ -34,6 +34,8 @@ function nav(){
   btns.forEach(b=>{
     const p=Number(b.dataset.page),ic=b.querySelector('.nav-icon');
     if(ic&&I[p]&&ic.dataset.g!==String(p)){ic.innerHTML=svg(I[p]);ic.dataset.g=String(p);}
+    [...b.childNodes].forEach(t=>{if(t.nodeType===3&&t.textContent.trim()){const sp=document.createElement('span');sp.className='g-text';t.replaceWith(sp);sp.append(t);}});
+    const txt=(b.querySelector('.g-text')||b).textContent.trim();if(b.title!==txt)b.title=txt;
   });
   const byPage=new Map(btns.map(b=>[Number(b.dataset.page),b]));
   const used=new Set();
@@ -58,9 +60,22 @@ function header(){
   if(av){av.title=u?u.name+' · '+(u.role||''):'';const ini=u?String(u.name||'').trim().split(/\s+/).filter(Boolean).map(w=>w[0]).filter((_,i,a)=>i===0||i===a.length-1).join('').toUpperCase():'JTP';if(av.textContent!==ini)av.textContent=ini;}
 }
 
+// recolher o menu (só ícones), como no Guardian; a escolha fica salva neste navegador
+const KEY='jtp-menu-recolhido';
+function collapse(){
+  const h=document.querySelector('header');if(!h||h.querySelector('#g-collapse'))return;
+  const b=document.createElement('button');b.type='button';b.id='g-collapse';
+  b.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.5 4.5v15" stroke="currentColor" stroke-width="1.8"/></svg>';
+  const set=on=>{document.body.classList.toggle('g-collapsed',on);b.setAttribute('aria-label',on?'Mostrar menu':'Recolher menu');b.title=on?'Mostrar menu':'Recolher menu';try{localStorage.setItem(KEY,on?'1':'0');}catch(e){}};
+  b.onclick=()=>set(!document.body.classList.contains('g-collapsed'));
+  h.prepend(b);
+  let on=false;try{on=localStorage.getItem(KEY)==='1';}catch(e){}
+  set(on);
+}
+
 function paint(){
   if(busy)return;busy=true;
-  try{brand();nav();header();}finally{busy=false;}
+  try{brand();nav();header();collapse();}finally{busy=false;}
 }
 
 document.body.classList.add('g-layout');

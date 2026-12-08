@@ -66,6 +66,23 @@ body.g-layout{--g-navy:#040443;--g-side:#040443;--g-side-hover:rgba(255,255,255,
 
 .g-layout footer{color:var(--g-muted);font-size:11.5px;border-top:0}
 
+/* menu recolhido (botão no topo, só no computador) */
+.g-layout #g-collapse{display:none;width:32px;height:32px;padding:0;border:0;background:transparent;color:#475467;border-radius:6px;place-items:center}
+.g-layout #g-collapse:hover{background:#f2f4f7}
+@media(min-width:701px){
+  .g-layout #g-collapse{display:inline-grid}
+  .g-layout aside,.g-layout .workspace{transition:width .18s,margin-left .18s}
+  body.g-layout.g-collapsed aside{width:64px}
+  body.g-layout.g-collapsed .workspace{margin-left:64px}
+  .g-collapsed aside .brand{padding:18px 6px 10px}
+  .g-collapsed aside .brand b,.g-collapsed aside .brand small,.g-collapsed .aside-bottom{display:none}
+  .g-collapsed .g-section{font-size:0;padding:10px 6px 4px}
+  .g-collapsed .g-section:before{content:'';display:block;height:1px;background:rgba(255,255,255,.14)}
+  .g-collapsed #nav>button{justify-content:center;padding:9px 0}
+  .g-collapsed #nav>button .g-text{display:none}
+  .g-collapsed #nav .nav-icon{width:20px;height:20px}
+}
+
 /* celular: o menu continua abrindo pelo botão */
 @media(max-width:700px){
   .g-layout aside{display:none}
