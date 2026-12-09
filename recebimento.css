@@ -24,3 +24,5 @@ body.receb-page #new,body.receb-page #cloud-refresh,body.receb-page main>.demo,b
 .rc-muted{background:#EEF2F7;color:#53627E}
 .rc-note{font-size:11px;color:#8994a5;line-height:1.6;margin:12px 2px}
 @media (max-width:700px){.rc-filters>label{flex:1 1 100%}.rc-table td{padding:8px}}
+.rc-doc-total{float:right;font-weight:700;color:#0D1A2F;font-variant-numeric:tabular-nums}
+.rc-num small{display:block;color:#8a96a8;font-size:10px}

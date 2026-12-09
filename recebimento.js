@@ -1,6 +1,6 @@
 // Tela 11 · Recebimento de peças. Consulta por dia o que entrou em cada garagem (recebimento ou NF de entrada no SAP),
 // amarrando pedido → solicitação de compra → carro (prefixo) e a baixa (SO) do item depois da entrada.
-// Dados: recebimentos-data.js (window.JTP_RECEB), gerado pelo robô recebimento_site.py a partir do Azure. Sem valores em R$.
+// Dados: recebimentos-data.js (window.JTP_RECEB), gerado pelo robô recebimento_site.ps1 a partir do Azure. Com valor da linha (r[16]) e preço (r[17]).
 // O arquivo só é baixado quando a tela é aberta.
 (function(){
 const PAGE=11,SRC='recebimentos-data.js?v='+Math.floor(Date.now()/3600000);
@@ -9,6 +9,7 @@ const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
 const brD=iso=>{const m=String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?`${m[3]}/${m[2]}/${m[1]}`:'';};
 const brDs=iso=>{const m=String(iso||'').match(/^\d{4}-(\d{2})-(\d{2})/);return m?`${m[2]}/${m[1]}`:'';};
 const n=v=>Number(v).toLocaleString('pt-BR');
+const brl=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const UN={'300':'BP','200':'PVH','123':'RB','400':'EG','2002':'CD'};
 const SEMANA=['dom','seg','ter','qua','qui','sex','sáb'];
 const content=()=>document.getElementById('content');
@@ -73,7 +74,8 @@ function cards(rows){
   const docs=new Set(rows.map(r=>r[1]+r[2]+r[3])).size,sol=rows.filter(r=>r[10]).length,car=rows.filter(r=>(r[14]||[]).length).length,ok=rows.filter(r=>situacao(r)[0]==='ok').length;
   const pct=(a,b)=>b?Math.round(100*a/b)+'%':'—';
   const c=(l,v,s,cl='')=>`<div class="card"><div class="card-top"><span class="label">${l}</span></div><div class="value ${cl}">${v}</div><small>${s}</small></div>`;
-  return `<div class="cards">${c('LINHAS RECEBIDAS',n(rows.length),`${n(docs)} documentos (recebimento ou NF)`)}${c('COM SOLICITAÇÃO',pct(sol,rows.length),`${n(sol)} linhas amarradas a uma solicitação de compra`)}${c('COM CARRO NA SOLICITAÇÃO',pct(car,rows.length),`${n(car)} linhas com prefixo informado`,'gold')}${c('CARRO CONFERE NA BAIXA',pct(ok,car),`${n(ok)} de ${n(car)} baixadas para o carro solicitado`,'green')}</div>`;
+  const tot=rows.reduce((a,r)=>a+(r[16]||0),0);
+  return `<div class="cards">${c('VALOR RECEBIDO',brl(tot),`${n(rows.length)} linhas · ${n(docs)} documentos (recebimento ou NF)`)}${c('COM SOLICITAÇÃO',pct(sol,rows.length),`${n(sol)} linhas amarradas a uma solicitação de compra`)}${c('COM CARRO NA SOLICITAÇÃO',pct(car,rows.length),`${n(car)} linhas com prefixo informado`,'gold')}${c('CARRO CONFERE NA BAIXA',pct(ok,car),`${n(ok)} de ${n(car)} baixadas para o carro solicitado`,'green')}</div>`;
 }
 function tabela(rows){
   const d=D(),MAX=1500;
@@ -83,18 +85,18 @@ function tabela(rows){
   let html='',dia='';
   for(const [,g] of grupos){
     const r0=g[0];
-    if(r0[0]!==dia){dia=r0[0];const dd=new Date(dia+'T12:00:00');html+=`<tr class="rc-day"><td colspan="7">${SEMANA[dd.getDay()]}, ${brD(dia)}</td></tr>`;}
-    html+=`<tr class="rc-doc"><td colspan="7"><span class="rc-unit">${UN[r0[1]]||r0[1]}</span><b>${r0[2]==='R'?'Recebimento':'NF de entrada'} ${h(r0[3])}</b>${r0[4]?` · NF ${h(r0[4])}`:''} · ${h(d.fornecedores[r0[7]]||'—')}${r0[8]?` · Pedido ${h(r0[8])} <small class="rc-inline">(${brDs(r0[9])})</small>`:' · <span class="rc-muted-t">sem pedido</span>'}</td></tr>`;
+    if(r0[0]!==dia){dia=r0[0];const dd=new Date(dia+'T12:00:00');html+=`<tr class="rc-day"><td colspan="8">${SEMANA[dd.getDay()]}, ${brD(dia)}</td></tr>`;}
+    html+=`<tr class="rc-doc"><td colspan="8"><span class="rc-unit">${UN[r0[1]]||r0[1]}</span><b>${r0[2]==='R'?'Recebimento':'NF de entrada'} ${h(r0[3])}</b>${r0[4]?` · NF ${h(r0[4])}`:''} · ${h(d.fornecedores[r0[7]]||'—')}${r0[8]?` · Pedido ${h(r0[8])} <small class="rc-inline">(${brDs(r0[9])})</small>`:' · <span class="rc-muted-t">sem pedido</span>'}<span class="rc-doc-total">${brl(g.reduce((a,r)=>a+(r[16]||0),0))}</span></td></tr>`;
     for(const r of g){
       const it=d.itens[r[5]]||['',''],st=situacao(r),carros=r[14]||[],baixa=r[15]||[];
       const bx=baixa.length?baixa.map(([p,q])=>`<span class="rc-car ${carros.includes(p)?'rc-car-ok':''}">${p==='-'?'sem prefixo':h(p)}</span> <small class="rc-inline">${n(q)}</small>`).join(' '):'<span class="rc-muted-t">—</span>';
-      html+=`<tr><td class="rc-code">${h(r[5])}</td><td>${h(it[0])}</td><td class="rc-num">${n(r[6])} <small class="rc-inline">${h(it[1])}</small></td>
+      html+=`<tr><td class="rc-code">${h(r[5])}</td><td>${h(it[0])}</td><td class="rc-num">${n(r[6])} <small class="rc-inline">${h(it[1])}</small></td><td class="rc-num"><b>${brl(r[16])}</b><small>un. ${brl(r[17])}</small></td>
         <td>${r[10]?`<b>${h(r[10])}</b><small>${brD(r[11])}${r[13]?' · '+h(r[13]):''}</small>`:'<span class="rc-muted-t">—</span>'}</td>
         <td>${carros.length?carros.map(c=>`<span class="rc-car">${h(c)}</span>`).join(' '):(r[12]?`<small class="rc-inline">${h(r[12])}</small>`:'<span class="rc-muted-t">—</span>')}</td>
         <td>${bx}</td><td><span class="rc-chip ${CH[st[0]]}" title="${h(st[2])}">${st[1]}</span></td></tr>`;
     }
   }
-  return `<div class="panel table-panel"><div class="table-scroll"><table class="rc-table"><thead><tr><th>ITEM</th><th>DESCRIÇÃO</th><th>QTD</th><th>SOLICITAÇÃO</th><th>CARRO SOLICITADO</th><th>BAIXADO PARA (SAP)</th><th>SITUAÇÃO</th></tr></thead><tbody>${html}</tbody></table></div>
+  return `<div class="panel table-panel"><div class="table-scroll"><table class="rc-table"><thead><tr><th>ITEM</th><th>DESCRIÇÃO</th><th>QTD</th><th>VALOR</th><th>SOLICITAÇÃO</th><th>CARRO SOLICITADO</th><th>BAIXADO PARA (SAP)</th><th>SITUAÇÃO</th></tr></thead><tbody>${html}</tbody></table></div>
     ${rows.length>MAX?`<p class="pagination">Mostrando ${n(MAX)} de ${n(rows.length)} linhas — use os filtros ou exporte o CSV.</p>`:''}</div>`;
 }
 function paint(){
@@ -112,7 +114,7 @@ function paint(){
 }
 function exportar(){
   const d=D(),rows=filtrar();
-  exportCSV(rows.map(r=>{const it=d.itens[r[5]]||['',''];return{Data:brD(r[0]),Garagem:r[1],Tipo:r[2]==='R'?'Recebimento':'NF de entrada',Documento:r[3],NF:r[4],Fornecedor:d.fornecedores[r[7]]||'',Item:r[5],Descricao:it[0],Unidade:it[1],Quantidade:r[6],Pedido:r[8],DataPedido:brD(r[9]),Solicitacao:r[10],DataSolicitacao:brD(r[11]),Requisitante:r[13],PrefixoSolicitacao:r[12],CarroSolicitado:(r[14]||[]).join(' / '),BaixadoPara:(r[15]||[]).map(b=>`${b[0]} (${b[1]})`).join(' / '),Situacao:situacao(r)[1]};}),'jtp-recebimentos');
+  exportCSV(rows.map(r=>{const it=d.itens[r[5]]||['',''];return{Data:brD(r[0]),Garagem:r[1],Tipo:r[2]==='R'?'Recebimento':'NF de entrada',Documento:r[3],NF:r[4],Fornecedor:d.fornecedores[r[7]]||'',Item:r[5],Descricao:it[0],Unidade:it[1],Quantidade:r[6],PrecoUnitario:r[17]||0,Valor:r[16]||0,Pedido:r[8],DataPedido:brD(r[9]),Solicitacao:r[10],DataSolicitacao:brD(r[11]),Requisitante:r[13],PrefixoSolicitacao:r[12],CarroSolicitado:(r[14]||[]).join(' / '),BaixadoPara:(r[15]||[]).map(b=>`${b[0]} (${b[1]})`).join(' / '),Situacao:situacao(r)[1]};}),'jtp-recebimentos');
 }
 function moverDia(k){
   const d=D(),dias=[...new Set(d.rows.filter(r=>R.unit==='all'||r[1]===R.unit).map(r=>r[0]))].sort();
