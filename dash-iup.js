@@ -1,0 +1,46 @@
+// Dashboard: card IUP (saídas ÷ entradas no mês, meta ≥ 95%) no lugar do card "Entradas sem saída".
+// A aba "Entradas sem saída" (tela 10) sai do menu: o mesmo acompanhamento fica em Movimentações → Recebimento de peças.
+// IUP = saídas SO (baixa de material) ÷ entradas REC (recebimento), em R$, do mês escolhido; respeita os filtros de
+// estoque e grupo do dashboard; grupos de serviço (SERV...) não entram. Dados: window.JTP_MOVES (robô do Azure).
+(function(){
+const META=95;
+const brl=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+const monthLabel=k=>k.slice(5,7)+'/'+k.slice(0,4);
+let chosen='';
+function calc(month){
+  const u=$('unit')?.value||'all';let ent=0,sai=0;
+  for(const m of window.JTP_MOVES||[]){
+    if(!String(m.day).startsWith(month))continue;
+    if(u!=='all'&&m.unit!==u)continue;
+    if(/^SERV/i.test(m.group||''))continue;
+    if(typeof matchesGroup==='function'&&!matchesGroup(m.group))continue;
+    if(m.kind==='REC')ent+=m.value;else if(m.kind==='SO')sai+=-m.value;
+  }
+  return{ent,sai,pct:ent>0?sai/ent*100:null};
+}
+function card(){
+  const cards=document.getElementById('content')?.querySelector('.cards');if(!cards)return;
+  cards.querySelector('.inflow-kpi')?.classList.add('kpi-hidden');
+  let el=cards.querySelector('.iup-kpi');
+  if(!el){el=document.createElement('div');el.className='card iup-kpi';const ref=cards.querySelector('.inflow-kpi')||cards.querySelector('.pending-entry-kpi');if(ref)ref.after(el);else cards.append(el);}
+  el.title='IUP = saídas (SO) ÷ entradas (recebimento) do mês, em R$. Meta: 95% ou mais. Serviços não entram.';
+  const months=[...new Set((window.JTP_MOVES||[]).filter(m=>m.kind==='REC').map(m=>String(m.day).slice(0,7)))].sort().reverse();
+  if(!months.length){el.innerHTML='<div class="card-top"><span class="label">IUP</span></div><div class="value">—</div><small>Sem movimento importado.</small>';return;}
+  const month=months.includes(chosen)?chosen:months[0],r=calc(month);
+  const ok=r.pct!=null&&r.pct>=META,cor=r.pct==null?'':ok?'#166534':'#B91C1C';
+  el.innerHTML=`<div class="card-top"><span class="label">IUP</span><select class="entry-month" id="iup-month" aria-label="Mês do IUP">${months.map(k=>`<option value="${k}" ${k===month?'selected':''}>${monthLabel(k)}</option>`).join('')}</select></div>`+
+    `<div class="value" style="color:${cor}">${r.pct==null?'—':Math.round(r.pct)+'%'}</div>`+
+    `<div class="material-exit-counts">Saídas <b>${brl(r.sai)}</b> / Entradas <b>${brl(r.ent)}</b></div><small>Saída ÷ entrada · meta 95% ${r.pct==null?'':ok?'· <b style="color:#166534">dentro da meta</b>':'· <b style="color:#B91C1C">abaixo da meta</b>'}</small>`;
+  el.querySelector('#iup-month').onchange=e=>{chosen=e.target.value;card();};
+}
+function hideTab(){const b=document.getElementById('nav')?.querySelector('button[data-page="10"]');if(b)b.hidden=true;}
+const prev=render;
+render=function(){
+  if(page===10)page=11;
+  const out=prev.apply(this,arguments);
+  hideTab();
+  if(page===0){try{card();}catch(e){}}
+  return out;
+};
+try{hideTab();}catch{}
+})();

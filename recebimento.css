@@ -26,3 +26,5 @@ body.receb-page #new,body.receb-page #cloud-refresh,body.receb-page main>.demo,b
 @media (max-width:700px){.rc-filters>label{flex:1 1 100%}.rc-table td{padding:8px}}
 .rc-doc-total{float:right;font-weight:700;color:#0D1A2F;font-variant-numeric:tabular-nums}
 .rc-num small{display:block;color:#8a96a8;font-size:10px}
+.rc-sum{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 20px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin-bottom:14px;font-size:12px;color:#53627E}
+.rc-sum b{color:#0D1A2F;font-variant-numeric:tabular-nums}
