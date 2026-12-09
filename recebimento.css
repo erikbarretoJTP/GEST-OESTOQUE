@@ -31,3 +31,5 @@ body.receb-page #new,body.receb-page #cloud-refresh,body.receb-page main>.demo,b
 .iup-meses{position:relative}.iup-meses summary{list-style:none;cursor:pointer;border:1px solid #dde4ee;border-radius:5px;padding:4px 8px;font-size:11px;color:#20324d;white-space:nowrap}.iup-meses summary:after{content:" ⌄";color:#718099}
 .iup-lista{position:absolute;right:0;top:30px;z-index:30;background:#fff;border:1px solid #dde4ee;border-radius:7px;box-shadow:0 12px 32px #13244220;padding:8px;min-width:150px;max-height:280px;overflow:auto}
 .iup-lista label{flex-direction:row;align-items:center;gap:8px;font-size:12px;font-weight:400;letter-spacing:0;color:#20324d;padding:5px 4px;cursor:pointer}.iup-lista input{width:14px;height:14px;min-height:0;accent-color:#0D1A2F}
+body.unit-multi .filters>label:has(#unit){display:none!important}
+body:not(.unit-multi) .unit-picker{display:none!important}

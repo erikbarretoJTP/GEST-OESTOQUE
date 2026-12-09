@@ -11,7 +11,7 @@ function calc(meses){
   const u=$('unit')?.value||'all';let ent=0,sai=0;
   for(const m of window.JTP_MOVES||[]){
     if(!meses.has(String(m.day).slice(0,7)))continue;
-    if(u!=='all'&&m.unit!==u)continue;
+    if(!unitMatch(m.unit))continue;
     if(/^SERV/i.test(m.group||''))continue;
     if(typeof matchesGroup==='function'&&!matchesGroup(m.group))continue;
     if(m.kind==='REC')ent+=m.value;else if(m.kind==='SO')sai+=-m.value;

@@ -6,7 +6,7 @@ const brDay=d=>d.split('-').reverse().join('/');
 const signed=v=>(v>0?'+':v<0?'−':'')+money(Math.abs(v));
 function movesFor(from,to){
   const u=$('unit')?.value||'all',t={REC:0,SO:0,AS:0,EM:0,TF:0},n={REC:0,SO:0,AS:0,EM:0,TF:0};
-  for(const m of window.JTP_MOVES||[]){if(m.day>to||(from&&m.day<=from))continue;if(u!=='all'&&m.unit!==u)continue;if(typeof matchesGroup==='function'&&!matchesGroup(m.group))continue;if(!(m.kind in t))continue;t[m.kind]+=m.value;n[m.kind]+=m.lines;}
+  for(const m of window.JTP_MOVES||[]){if(m.day>to||(from&&m.day<=from))continue;if(!unitMatch(m.unit))continue;if(typeof matchesGroup==='function'&&!matchesGroup(m.group))continue;if(!(m.kind in t))continue;t[m.kind]+=m.value;n[m.kind]+=m.lines;}
   return{t,n};
 }
 function tipHtml(p,prev,from){

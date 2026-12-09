@@ -20,7 +20,7 @@ const monthLabel=k=>k.slice(5,7)+'/'+k.slice(0,4);
 function card(el){
   el.classList.remove('entry-kpi-on');
   if(!Array.isArray(window.JTP_DFE)||!window.JTP_DFE.length){el.innerHTML='<div class="card-top"><span class="label">ENTRADAS DE NOTAS</span></div><div class="value">—</div><small>Importe o relatório DF-e em Importação de dados.</small>';return;}
-  const u=$('unit')?.value||'all',all=window.JTP_DFE.filter(d=>u==='all'||d.unit===u);
+  const u=$('unit')?.value||'all',all=window.JTP_DFE.filter(d=>unitMatch(d.unit));
   const months=[...new Set(all.map(d=>String(d.created).slice(0,7)))].sort().reverse();
   if(!months.length){el.innerHTML='<div class="card-top"><span class="label">ENTRADAS DE NOTAS</span></div><div class="value">—</div><small>Sem notas importadas para este estoque.</small>';return;}
   const month=months.includes(chosenMonth)?chosenMonth:months[0];

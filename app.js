@@ -1,4 +1,5 @@
 const selectedGroups=new Set();
+let selectedUnits=new Set();function unitMatch(u){if(selectedUnits.size)return selectedUnits.has(String(u));const v=document.getElementById('unit')?.value;return !v||v==='all'||String(u)===v;}
 function matchesGroup(group){return selectedGroups.size===0||selectedGroups.has(group);}
 const units=[{id:'300',name:'Bragança Paulista'},{id:'200',name:'Porto Velho'},{id:'400',name:'Embu Guaçu'},{id:'123',name:'Rio Branco'},{id:'2002',name:'Centro de Distribuição'}];
 const products=['Filtro de óleo','Pastilha de freio','Correia do motor','Rolamento','Óleo lubrificante','Pneu 275/80','Bateria 150 Ah','Filtro de combustível'];
@@ -11,7 +12,7 @@ function toast(s){$('toast').textContent=s;$('toast').style.display='block';setT
 function table(headers,rows){return `<div class="table-scroll"><table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.join(''):`<tr><td colspan="${headers.length}" class="empty">Nenhum registro encontrado para os filtros selecionados.</td></tr>`}</tbody></table></div>`;}
 function render(){document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('active',i===page));$('title').textContent=pages[page][0];$('subtitle').textContent=['Visão consolidada, do saldo em estoque à precisão dos inventários.','Valor dos materiais e distribuição financeira por estoque.','Cobertura de endereçamento e rastreabilidade dos materiais.','Acompanhe as contagens recorrentes e a evolução da acuracidade.','Histórico das contagens oficiais dos cinco estoques.','Materiais que precisam de endereçamento no WMS.'][page];
 const unit=$('unit').value,q=$('search').value.toLocaleLowerCase('pt-BR'),period='all',type='all';
-const base=items.filter(r=>(unit==='all'||r.unit===unit)&&matchesGroup(r.group)),filtered=base.filter(r=>`${r.sku} ${r.name} ${r.address} ${r.unit} ${units.find(u=>u.id===r.unit).name}`.toLowerCase().includes(q));
+const base=items.filter(r=>unitMatch(r.unit)&&matchesGroup(r.group)),filtered=base.filter(r=>`${r.sku} ${r.name} ${r.address} ${r.unit} ${units.find(u=>u.id===r.unit).name}`.toLowerCase().includes(q));
 const hist=history.filter(r=>(unit==='all'||r.unit===unit)&&(period==='all'||r.date.startsWith(period))&&(type==='all'||r.type===type)&&(page!==3||r.type==='Rotativo')&&(page!==4||r.type==='Oficial')).filter(r=>`${r.id} ${r.owner} ${r.unit} ${units.find(u=>u.id===r.unit).name}`.toLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date));
 const value=base.reduce((a,r)=>a+(r.totalValue??r.qty*r.price),0),wms=base.filter(r=>r.address).length,missing=base.length-wms,count=hist.reduce((a,r)=>a+r.count,0),diff=hist.reduce((a,r)=>a+r.diff,0),acc=count?100*(count-diff)/count:0;
 const card=(label,val,sub,icon,color='')=>`<div class="card"><div class="card-top"><span class="label">${label}</span><span class="card-icon">${icon}</span></div><div class="value ${color}">${val}</div><small>${sub}</small></div>`;
