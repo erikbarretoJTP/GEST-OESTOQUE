@@ -1,0 +1,26 @@
+/* Tela 11 · Recebimento de peças */
+body.receb-page #new,body.receb-page #cloud-refresh,body.receb-page main>.demo,body.receb-page main>.filters:not(.rc-filters){display:none!important}
+.rc-filters{align-items:flex-end}
+.rc-filters>label{flex:0 1 170px;min-width:150px}
+.rc-filters>label.rc-search{flex:1 1 260px}
+.rc-quick{display:flex;flex-wrap:wrap;gap:6px;flex-basis:100%}
+.rc-quick button{min-height:32px;padding:6px 10px;font-size:11px}
+.rc-table td{padding:9px 14px;font-size:12px}
+.rc-table th{padding:10px 14px}
+.rc-day td{background:#0D1A2F;color:#fff;font-weight:600;font-size:12px;letter-spacing:.3px;text-transform:capitalize;padding:8px 14px}
+.rc-doc td{background:#f3f5f8;color:#20324d;font-size:12px;padding:8px 14px;border-top:1px solid #dde4ee}
+.rc-doc b{font-weight:600}
+.rc-unit{display:inline-block;background:#EDB945;color:#0D1A2F;font-weight:700;font-size:10px;border-radius:4px;padding:2px 7px;margin-right:8px}
+.rc-code{font-family:Consolas,'Courier New',monospace;white-space:nowrap;color:#263f62}
+.rc-num{white-space:nowrap;text-align:right}
+.rc-inline{display:inline!important;color:#8a96a8;font-size:10px}
+.rc-muted-t{color:#a3adbb}
+.rc-car{display:inline-block;font-family:Consolas,'Courier New',monospace;font-size:11px;border:1px solid #c9d3e0;border-radius:4px;padding:1px 6px;white-space:nowrap;color:#263f62;background:#fff}
+.rc-car-ok{border-color:#166534;background:#DDF8E4;color:#166534;font-weight:600}
+.rc-chip{display:inline-block;font-size:10px;font-weight:600;border-radius:4px;padding:3px 8px;white-space:nowrap}
+.rc-ok{background:#DDF8E4;color:#166534}
+.rc-warn{background:#FEF4C2;color:#92400E}
+.rc-wait{background:#FEE8E8;color:#B91C1C}
+.rc-muted{background:#EEF2F7;color:#53627E}
+.rc-note{font-size:11px;color:#8994a5;line-height:1.6;margin:12px 2px}
+@media (max-width:700px){.rc-filters>label{flex:1 1 100%}.rc-table td{padding:8px}}
