@@ -33,3 +33,13 @@ body.receb-page #new,body.receb-page #cloud-refresh,body.receb-page main>.demo,b
 .iup-lista label{flex-direction:row;align-items:center;gap:8px;font-size:12px;font-weight:400;letter-spacing:0;color:#20324d;padding:5px 4px;cursor:pointer}.iup-lista input{width:14px;height:14px;min-height:0;accent-color:#0D1A2F}
 body.unit-multi .filters>label:has(#unit){display:none!important}
 body:not(.unit-multi) .unit-picker{display:none!important}
+
+/* meta de valor de estoque (stock-trend.js) */
+.trend-legend i.meta{background:#E9B84A;height:3px;width:14px;border-radius:2px}
+.meta-ve-label{fill:#92400E;font-weight:700}
+.meta-ve-hint{font-size:12px;color:#53627E;margin:6px 0 0}
+.meta-ve{margin-top:12px}
+.meta-ve h3{font-size:14px;color:#040443;margin:0 0 6px}
+.meta-ve h3 small{font-weight:400;color:#53627E}
+.meta-ve td.meta-ok{color:#166534;font-weight:700}
+.meta-ve td.meta-bad{color:#B91C1C;font-weight:700}
