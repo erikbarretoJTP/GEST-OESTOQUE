@@ -14,7 +14,8 @@ function tipHtml(p,prev,from){
   return `<b>${esc(brDay(p.date))}</b><span class="mv-stock">Estoque ${esc(money(p.value))}${prev?` <i>${esc(signed(p.value-prev.value))}</i>`:''}</span>`
    +(has?`<div class="mv-sec">Entradas</div><div class="mv-row"><span>Recebimento</span><b class="in">${esc(signed(t.REC))}</b></div>`
    +`<div class="mv-sec">Saídas</div>${Object.keys(ORIG).map(k=>`<div class="mv-row"><span>${ORIG[k]}</span><b class="${k==='AS'?'adj':k==='TF'?'tf':t[k]<0?'out':'in'}">${esc(signed(t[k]))}</b></div>`).join('')}`
-   +`<div class="mv-row mv-total"><span>Total saídas</span><b class="${out<0?'out':'in'}">${esc(signed(out))}</b></div>`
+   +`<div class="mv-row"><span>Total saídas</span><b class="${out<0?'out':'in'}">${esc(signed(out))}</b></div>`
+   +`<div class="mv-row mv-total"><span>Total do movimento</span><b class="${t.REC+out<0?'out':'in'}">${esc(signed(t.REC+out))}</b></div>`
    +(from?`<small>Movimento de ${esc(brDay(from))} (exclusive) a ${esc(brDay(p.date))}</small>`:'')
    :'<small>Sem movimento importado para este período.</small>');
 }
