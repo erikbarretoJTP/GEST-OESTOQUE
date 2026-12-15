@@ -8,19 +8,22 @@ function streetData(inv){
  inv.lines.forEach(line=>{const s=officialLineStreet(line);if(!map.has(s))map.set(s,[]);map.get(s).push(line);});
  return [...map.entries()].sort((a,b)=>a[0]==='__none'?1:b[0]==='__none'?-1:natural(a[0],b[0])).map(([street,lines])=>{
   const stages=[0,1,2].map(stage=>{
+   // regra do SAP (segunda-contagem-sap.js): item em que a 1ª bateu com o saldo não vai para a 2ª nem para a 3ª
+   const sk=l=>typeof window.jtpSkipSecond==='function'&&window.jtpSkipSecond(inv,l);
    let scope=lines;
-   if(stage===2)scope=lines.filter(l=>l.counts[0]&&l.counts[1]&&l.counts[0].qty!==l.counts[1].qty);
+   if(stage===1)scope=lines.filter(l=>!sk(l));
+   if(stage===2)scope=lines.filter(l=>!sk(l)&&l.counts[0]&&l.counts[1]&&l.counts[0].qty!==l.counts[1].qty);
    const total=scope.length,done=scope.filter(l=>l.counts[stage]).length;
    const people=[...new Set(scope.map(l=>l.counts[stage]?.by).filter(Boolean))];
    const teams=[...new Set(scope.map(l=>(l.counts[stage]?.team||'').split(' · ')[0]).filter(Boolean))];
    const last=scope.map(l=>l.counts[stage]?.at).filter(Boolean).sort().pop();
    let designated=[];try{designated=officialAssignments(inv).filter(a=>a.stage===stage&&lines.some(l=>wmsLineScope(l,a.streets)));}catch{}
-   return {stage,total,done,pct:total?Math.round(done/total*100):(stage===2?null:0),people,teams,last,designated};
+   return {stage,total,done,pct:total?Math.round(done/total*100):(stage===0?0:null),people,teams,last,designated};
   });
-  return {street,lines,stages,full:stages[0].pct===100&&stages[1].pct===100&&(stages[2].total===0||stages[2].pct===100)};
+  return {street,lines,stages,full:stages[0].pct===100&&(stages[1].total===0||stages[1].pct===100)&&(stages[2].total===0||stages[2].pct===100)};
  });
 }
-function stateOf(s){if(s.total===0)return {txt:'Sem divergências',cls:'ok'};if(s.pct===100)return {txt:'Concluída',cls:'ok'};if(s.done>0)return {txt:'Em contagem',cls:'warn'};return {txt:'Não iniciada',cls:'idle'};}
+function stateOf(s){if(s.total===0)return {txt:s.stage===1?'Tudo bateu na 1ª':'Sem divergências',cls:'ok'};if(s.pct===100)return {txt:'Concluída',cls:'ok'};if(s.done>0)return {txt:'Em contagem',cls:'warn'};return {txt:'Não iniciada',cls:'idle'};}
 function who(s){
  if(s.done>0){const names=s.people.length?s.people.join(' / '):'—',team=s.teams.length?s.teams.join(' · '):'';return `<span class="st-who"><b>${esc(team||'Contagem')}</b>${team?' · ':''}${esc(names)}</span>`;}
  if(s.designated.length)return `<span class="st-who muted">Designada: ${esc(s.designated.map(a=>a.label+' ('+a.members.map(id=>accessUsers.find(u=>u.id===id)?.name||id).join(' / ')+')').join(' · '))}</span>`;

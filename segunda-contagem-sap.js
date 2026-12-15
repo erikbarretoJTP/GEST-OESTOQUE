@@ -18,7 +18,9 @@ const prevLines=assignmentLines;
 assignmentLines=function(inv,a){const l=prevLines(inv,a);return a&&a.stage>0?l.filter(x=>!skip(inv,x)):l;};
 if(typeof assignedWmsRows==='function'){
   const prevRows=assignedWmsRows;
-  assignedWmsRows=function(inv,a,q){const r=prevRows(inv,a,q);return a&&a.stage>0?r.filter(x=>!(x.line&&skip(inv,x.line))):r;};
+  // na 2ª e 3ª só aparecem os endereços dos itens da dupla que ainda precisam ser contados
+  // (sem posições vazias/SEM ID e sem itens de outras duplas ou já apurados na 1ª)
+  assignedWmsRows=function(inv,a,q){const r=prevRows(inv,a,q);if(!(a&&a.stage>0))return r;const mine=new Set(assignmentLines(inv,a));return r.filter(x=>x.line&&mine.has(x.line)&&!skip(inv,x.line));};
 }
 if(typeof officialDivergences==='function'){
   const prevDiv=officialDivergences;
