@@ -1,0 +1,9 @@
+/* Dashboard executivo: filtro de período e resumo do painel de inventário oficial (resumo-anual-oficial.js) */
+.oh-period{margin:4px 0 8px}
+.oh-filters{display:flex;gap:8px;margin-bottom:10px}
+.oh-lista{left:0;right:auto}
+.oh-sum{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.oh-sum div{background:#fff;border:1px solid #e2e8ef;border-top:3px solid #040443;border-radius:4px;padding:6px 8px;min-width:0}
+.oh-sum span{display:block;font-size:9.5px;text-transform:uppercase;letter-spacing:.4px;color:#53627E;font-weight:600}
+.oh-sum b{display:block;font-size:18px;color:#040443;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oh-sum .acc{background:#040443;border-top-color:#E9B84A}.oh-sum .acc span{color:#B3BED1}.oh-sum .acc b{color:#E9B84A}
